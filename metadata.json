@@ -1,0 +1,6 @@
+{
+  "name": "Invoice Generator",
+  "description": "Buat invoice profesional secara otomatis dalam hitungan detik, lihat preview A4 real-time, dan unduh PDF berkualitas tinggi tanpa login.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
