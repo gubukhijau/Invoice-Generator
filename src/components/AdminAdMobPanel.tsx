@@ -10,6 +10,7 @@ import {
   Loader2,
   Eye,
   EyeOff,
+  RefreshCw,
 } from 'lucide-react';
 import {
   AdMobConfig,
@@ -53,20 +54,29 @@ export const AdminAdMobPanel: React.FC<AdminAdMobPanelProps> = ({
   const [config, setConfig] = useState<AdMobConfig>(EMPTY_ADMOB_CONFIG);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    let active = true;
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  const loadStatus = () => {
+    setCheckingStatus(true);
+    setStatusError(null);
     fetchAdminStatus()
       .then((res) => {
-        if (active) setStatus(res);
+        setStatus(res);
       })
-      .catch(() => {
-        if (active) {
-          setStatusError('Tidak dapat terhubung ke server konfigurasi admin.');
-        }
+      .catch((err) => {
+        setStatusError(
+          err instanceof Error
+            ? err.message
+            : 'Tidak dapat terhubung ke server konfigurasi admin.'
+        );
+      })
+      .finally(() => {
+        setCheckingStatus(false);
       });
-    return () => {
-      active = false;
-    };
+  };
+
+  useEffect(() => {
+    loadStatus();
   }, []);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -191,8 +201,28 @@ export const AdminAdMobPanel: React.FC<AdminAdMobPanelProps> = ({
 
         {/* Loading / error status */}
         {statusError ? (
-          <div className="bg-white rounded-2xl border border-red-200 p-8 text-center">
-            <p className="text-sm font-semibold text-red-700">{statusError}</p>
+          <div className="bg-white rounded-2xl border border-red-200 p-8 text-center space-y-4">
+            <div className="space-y-1.5">
+              <p className="text-sm font-bold text-red-700">
+                Tidak dapat terhubung ke server konfigurasi admin
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
+                {statusError}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadStatus}
+              disabled={checkingStatus}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg transition-colors cursor-pointer"
+            >
+              {checkingStatus ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5" />
+              )}
+              <span>Coba Lagi</span>
+            </button>
           </div>
         ) : !status ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-10 flex items-center justify-center gap-3 text-sm text-slate-500">
