@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, Download, Printer, FileEdit, Eye, Loader2 } from 'lucide-react';
+import { X, Download, FileText, Printer, FileEdit, Eye, Loader2 } from 'lucide-react';
 import { InvoiceData, TemplateId, ValidationErrors } from './types/invoice';
 import {
   buildWhatsAppMessage,
@@ -61,6 +61,21 @@ function loadInitialInvoice(): InvoiceData {
       adjustments: { ...empty.adjustments, ...(parsed.adjustments || {}) },
       payment: { ...empty.payment, ...(parsed.payment || {}) },
       notes: { ...empty.notes, ...(parsed.notes || {}) },
+      signatures: {
+        enabled:
+          typeof parsed.signatures?.enabled === 'boolean'
+            ? parsed.signatures.enabled
+            : empty.signatures.enabled,
+        city: parsed.signatures?.city ?? empty.signatures.city,
+        recipient: {
+          ...empty.signatures.recipient,
+          ...(parsed.signatures?.recipient || {}),
+        },
+        issuer: {
+          ...empty.signatures.issuer,
+          ...(parsed.signatures?.issuer || {}),
+        },
+      },
     };
   } catch {
     return createEmptyInvoice();
@@ -102,6 +117,7 @@ export default function App() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [isGeneratingWord, setIsGeneratingWord] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastCounter = useRef(0);
 
@@ -224,6 +240,31 @@ export default function App() {
       notify('error', 'Terjadi kesalahan saat membuat PDF. Silakan coba kembali.');
     } finally {
       setIsGeneratingPDF(false);
+    }
+  }, [invoiceData, totals, template, admobConfig, notify]);
+
+  const handleDownloadWord = useCallback(async () => {
+    const validation = validateInvoice(invoiceData);
+    setErrors(validation);
+
+    if (Object.keys(validation).length > 0) {
+      const firstError = Object.values(validation)[0];
+      setMobileTab('form');
+      notify('error', firstError || 'Lengkapi kolom wajib sebelum mengekspor ke Word.');
+      return;
+    }
+
+    setIsGeneratingWord(true);
+    try {
+      await triggerNativeInterstitial(admobConfig);
+      const { generateInvoiceWord } = await import('./utils/wordGenerator');
+      const filename = await generateInvoiceWord(invoiceData, totals, template);
+      notify('success', `Dokumen Word "${filename}" berhasil diunduh.`);
+    } catch (err) {
+      console.error('Gagal membuat dokumen Word:', err);
+      notify('error', 'Terjadi kesalahan saat mengekspor ke Word. Silakan coba kembali.');
+    } finally {
+      setIsGeneratingWord(false);
     }
   }, [invoiceData, totals, template, admobConfig, notify]);
 
@@ -364,19 +405,34 @@ export default function App() {
                   <Eye className="w-4 h-4" />
                   <span>Lihat Preview Invoice</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadPDF}
-                  disabled={isGeneratingPDF}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
-                >
-                  {isGeneratingPDF ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Download className="w-4 h-4" />
-                  )}
-                  <span>{isGeneratingPDF ? 'Membuat PDF...' : 'Download PDF'}</span>
-                </button>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPDF}
+                    disabled={isGeneratingPDF || isGeneratingWord}
+                    className="inline-flex items-center justify-center gap-2 px-3 py-3 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-lg cursor-pointer"
+                  >
+                    {isGeneratingPDF ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
+                    <span>{isGeneratingPDF ? 'PDF...' : 'Download PDF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadWord}
+                    disabled={isGeneratingWord || isGeneratingPDF}
+                    className="inline-flex items-center justify-center gap-2 px-3 py-3 text-sm font-semibold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 disabled:opacity-60 rounded-lg cursor-pointer"
+                  >
+                    {isGeneratingWord ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <FileText className="w-4 h-4" />
+                    )}
+                    <span>{isGeneratingWord ? 'Word...' : 'Export Word'}</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -405,7 +461,9 @@ export default function App() {
                     data={invoiceData}
                     totals={totals}
                     isGenerating={isGeneratingPDF}
+                    isGeneratingWord={isGeneratingWord}
                     onDownloadPDF={handleDownloadPDF}
+                    onDownloadWord={handleDownloadWord}
                     onPrint={handlePrint}
                     onOpenPreviewModal={() => setShowPreviewModal(true)}
                     onCopySummary={handleCopySummary}
@@ -471,9 +529,23 @@ export default function App() {
               </button>
               <button
                 type="button"
+                onClick={handleDownloadWord}
+                disabled={isGeneratingWord || isGeneratingPDF}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 disabled:opacity-60 rounded-lg cursor-pointer"
+              >
+                {isGeneratingWord ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <FileText className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden sm:inline">Export Word</span>
+                <span className="sm:hidden">Word</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleDownloadPDF}
-                disabled={isGeneratingPDF}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+                disabled={isGeneratingPDF || isGeneratingWord}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-lg cursor-pointer"
               >
                 {isGeneratingPDF ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -3,6 +3,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
   Download,
+  FileText,
   Printer,
   Share2,
   Eye,
@@ -21,6 +22,10 @@ import {
   generateThemedInvoicePDF,
   isExtendedTemplate,
 } from '../utils/themedPdfLayouts';
+import {
+  drawPdfSignatureBlock,
+  preloadPdfSignatureImages,
+} from '../utils/pdfSignature';
 
 interface RGBTuple {
   r: number;
@@ -97,12 +102,13 @@ export async function generateInvoicePDF(
   totals: InvoiceTotals,
   template: TemplateId
 ): Promise<string> {
-  const logoDimsPreload = data.sender.logo
-    ? await getImageDimensions(data.sender.logo)
-    : null;
+  const [logoDimsPreload, sigImages] = await Promise.all([
+    data.sender.logo ? getImageDimensions(data.sender.logo) : Promise.resolve(null),
+    preloadPdfSignatureImages(data),
+  ]);
 
   if (isExtendedTemplate(template)) {
-    return generateThemedInvoicePDF(data, totals, template, logoDimsPreload);
+    return generateThemedInvoicePDF(data, totals, template, logoDimsPreload, sigImages);
   }
 
   const doc = new jsPDF({
@@ -808,7 +814,20 @@ export async function generateInvoicePDF(
     doc.text(formatCurrency(totals.balanceDue, currency), rightX + rightW - 1, rY + 6.2, {
       align: 'right',
     });
+    rY += 11;
   }
+
+  // Signature block (Recipient & Issuer) with automatic page-break guard
+  drawPdfSignatureBlock(doc, data, sigImages, {
+    startY: Math.max(leftY, rY),
+    pageWidth,
+    pageHeight,
+    marginLeft: margin,
+    marginRight: margin,
+    textColor: COLORS.navy,
+    mutedColor: COLORS.slate600,
+    lineColor: COLORS.slate400,
+  });
 
   // Add footer with page count across all pages
   const totalPages = doc.getNumberOfPages();
@@ -842,7 +861,9 @@ interface PDFActionsProps {
   data: InvoiceData;
   totals: InvoiceTotals;
   isGenerating: boolean;
+  isGeneratingWord: boolean;
   onDownloadPDF: () => void;
+  onDownloadWord: () => void;
   onPrint: () => void;
   onOpenPreviewModal: () => void;
   onCopySummary: () => void;
@@ -852,7 +873,9 @@ export const PDFGeneratorActions: React.FC<PDFActionsProps> = ({
   data,
   totals,
   isGenerating,
+  isGeneratingWord,
   onDownloadPDF,
+  onDownloadWord,
   onPrint,
   onOpenPreviewModal,
   onCopySummary,
@@ -864,7 +887,7 @@ export const PDFGeneratorActions: React.FC<PDFActionsProps> = ({
       <button
         type="button"
         onClick={onDownloadPDF}
-        disabled={isGenerating}
+        disabled={isGenerating || isGeneratingWord}
         className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
         {isGenerating ? (
@@ -873,6 +896,20 @@ export const PDFGeneratorActions: React.FC<PDFActionsProps> = ({
           <Download className="w-4 h-4" />
         )}
         <span>{isGenerating ? 'Membuat PDF...' : 'Download PDF'}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onDownloadWord}
+        disabled={isGeneratingWord || isGenerating}
+        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+      >
+        {isGeneratingWord ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <FileText className="w-4 h-4" />
+        )}
+        <span>{isGeneratingWord ? 'Membuat Word...' : 'Export Word'}</span>
       </button>
 
       <button

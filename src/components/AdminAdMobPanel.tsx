@@ -314,11 +314,23 @@ export const AdminAdMobPanel: React.FC<AdminAdMobPanelProps> = ({
               </button>
             </form>
 
+            {!status.configured &&
+              status.runtime === 'vercel' &&
+              status.persistentWrite === false && (
+                <p className="mt-4 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 leading-relaxed">
+                  Terdeteksi berjalan di Vercel tanpa penyimpanan permanen. Tambahkan{' '}
+                  <code className="font-mono font-semibold">ADMIN_PASSCODE</code> di
+                  Vercel → Settings → Environment Variables lalu redeploy (atau hubungkan
+                  Upstash Redis dari tab Storage Vercel).
+                </p>
+              )}
+
             {!status.envLocked && (
               <p className="mt-5 text-[11px] text-slate-500 leading-relaxed">
-                Tips: Sebelum dipublikasikan, Anda juga dapat menetapkan variabel lingkungan{' '}
+                Tips: Sebelum dipublikasikan, Anda dapat menetapkan variabel lingkungan{' '}
                 <code className="font-mono text-slate-700">ADMIN_PASSCODE</code> di menu{' '}
-                Settings → Secrets agar passcode dikelola langsung di level server.
+                Settings → Secrets / Vercel Environment Variables agar passcode dikelola
+                langsung di server.
               </p>
             )}
           </div>
@@ -336,7 +348,11 @@ export const AdminAdMobPanel: React.FC<AdminAdMobPanelProps> = ({
                     Pengaturan Google AdMob
                   </h1>
                   <p className="text-xs text-slate-500 mt-1">
-                    Tersimpan di server. Berlaku otomatis untuk preview web (mode uji) dan build APK Capacitor.
+                    {status.storageMode === 'redis'
+                      ? 'Tersimpan permanen di Redis/KV. Berlaku otomatis untuk web dan build APK.'
+                      : status.storageMode === 'env-readonly'
+                        ? 'Mode baca-saja di Vercel. Hubungkan Upstash Redis atau atur variabel ADMOB_* di Vercel untuk menyimpan perubahan.'
+                        : 'Tersimpan di server. Berlaku otomatis untuk preview web (mode uji) dan build APK Capacitor.'}
                   </p>
                 </div>
 
@@ -396,6 +412,17 @@ export const AdminAdMobPanel: React.FC<AdminAdMobPanelProps> = ({
                   </div>
                 </label>
               </div>
+
+              {status.runtime === 'vercel' && status.persistentWrite === false && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 leading-relaxed">
+                  <strong>Catatan Vercel:</strong> Agar tombol{' '}
+                  <strong>Simpan Pengaturan</strong> dapat menyimpan perubahan secara
+                  permanen, hubungkan <strong>Upstash Redis / Vercel KV</strong> melalui
+                  tab <strong>Storage</strong> di proyek Vercel Anda lalu redeploy (atau
+                  isi variabel <code className="font-mono">ADMOB_*</code> di Environment
+                  Variables).
+                </div>
+              )}
             </div>
 
             {/* AdMob IDs */}

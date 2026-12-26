@@ -14,6 +14,9 @@ export interface AdMobConfig {
 export interface AdminStatus {
   configured: boolean;
   envLocked: boolean;
+  runtime?: 'vercel' | 'node';
+  storageMode?: 'redis' | 'local-file' | 'env-readonly';
+  persistentWrite?: boolean;
 }
 
 export const EMPTY_ADMOB_CONFIG: AdMobConfig = {

@@ -222,6 +222,22 @@ export function createEmptyInvoice(): InvoiceData {
       terms: '',
       closingMessage: '',
     },
+    signatures: {
+      enabled: true,
+      city: '',
+      recipient: {
+        label: 'Penerima,',
+        name: '',
+        role: '',
+        image: null,
+      },
+      issuer: {
+        label: 'Pembuat,',
+        name: '',
+        role: '',
+        image: null,
+      },
+    },
   };
 }
 
@@ -326,13 +342,21 @@ export function calculateInvoiceTotals(data: InvoiceData): InvoiceTotals {
   };
 }
 
-export function sanitizeFilename(invoiceNumber: string): string {
+function sanitizeBaseFilename(invoiceNumber: string): string {
   const cleaned = invoiceNumber
     .trim()
     .replace(/[^\w\-]+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  return `${cleaned || 'invoice'}.pdf`;
+  return cleaned || 'invoice';
+}
+
+export function sanitizeFilename(invoiceNumber: string): string {
+  return `${sanitizeBaseFilename(invoiceNumber)}.pdf`;
+}
+
+export function sanitizeDocxFilename(invoiceNumber: string): string {
+  return `${sanitizeBaseFilename(invoiceNumber)}.docx`;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -468,6 +492,61 @@ export function hasUserEnteredData(data: InvoiceData): boolean {
     Boolean(data.notes.customerNote.trim()) ||
     Boolean(data.notes.terms.trim()) ||
     Boolean(data.notes.closingMessage.trim());
+  const hasSignatures =
+    Boolean(data.signatures?.city.trim()) ||
+    Boolean(data.signatures?.recipient.name.trim()) ||
+    Boolean(data.signatures?.recipient.role.trim()) ||
+    Boolean(data.signatures?.recipient.image) ||
+    Boolean(data.signatures?.issuer.name.trim()) ||
+    Boolean(data.signatures?.issuer.role.trim()) ||
+    Boolean(data.signatures?.issuer.image);
 
-  return hasSender || hasCustomer || hasItems || hasPayment || hasNotes;
+  return hasSender || hasCustomer || hasItems || hasPayment || hasNotes || hasSignatures;
+}
+
+export interface ResolvedSignatureDisplay {
+  enabled: boolean;
+  locationDate: string;
+  recipient: {
+    label: string;
+    name: string;
+    role: string;
+    image: string | null;
+  };
+  issuer: {
+    label: string;
+    name: string;
+    role: string;
+    image: string | null;
+  };
+}
+
+export function resolveSignatureDisplay(data: InvoiceData): ResolvedSignatureDisplay {
+  const sig = data.signatures;
+  const dateText = formatDateID(data.details.invoiceDate);
+  const city = sig?.city?.trim() || '';
+  const locationDate = city
+    ? dateText !== '-'
+      ? `${city}, ${dateText}`
+      : city
+    : dateText !== '-'
+    ? dateText
+    : '';
+
+  return {
+    enabled: sig ? Boolean(sig.enabled) : true,
+    locationDate,
+    recipient: {
+      label: sig?.recipient?.label?.trim() || 'Penerima,',
+      name: sig?.recipient?.name?.trim() || data.customer.name.trim() || '',
+      role: sig?.recipient?.role?.trim() || data.customer.company.trim() || '',
+      image: sig?.recipient?.image || null,
+    },
+    issuer: {
+      label: sig?.issuer?.label?.trim() || 'Pembuat,',
+      name: sig?.issuer?.name?.trim() || data.sender.name.trim() || '',
+      role: sig?.issuer?.role?.trim() || '',
+      image: sig?.issuer?.image || null,
+    },
+  };
 }

@@ -73,6 +73,20 @@ export interface InvoiceNotes {
   closingMessage: string;
 }
 
+export interface InvoiceSignatureParty {
+  label: string;
+  name: string;
+  role: string;
+  image: string | null; // Base64 Data URL
+}
+
+export interface InvoiceSignatures {
+  enabled: boolean;
+  city: string;
+  recipient: InvoiceSignatureParty;
+  issuer: InvoiceSignatureParty;
+}
+
 export interface InvoiceData {
   sender: SenderInfo;
   customer: CustomerInfo;
@@ -81,6 +95,7 @@ export interface InvoiceData {
   adjustments: InvoiceAdjustments;
   payment: PaymentInfo;
   notes: InvoiceNotes;
+  signatures: InvoiceSignatures;
 }
 
 export interface InvoiceItemCalculation {

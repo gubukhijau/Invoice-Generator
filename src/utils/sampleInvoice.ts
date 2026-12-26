@@ -76,4 +76,20 @@ export const LANDING_SAMPLE_INVOICE: InvoiceData = {
     terms: 'Sisa tagihan harap dilunasi maksimal 14 hari kalender sejak tanggal invoice diterbitkan.',
     closingMessage: 'Terima kasih atas kerja sama dan kepercayaan Anda bersama Nusa Digital Studio.',
   },
+  signatures: {
+    enabled: true,
+    city: 'Jakarta',
+    recipient: {
+      label: 'Penerima,',
+      name: 'Raka Pratama',
+      role: 'PT Sinar Karya Mandiri',
+      image: null,
+    },
+    issuer: {
+      label: 'Pembuat,',
+      name: 'Nusa Digital Studio',
+      role: 'Finance & Billing',
+      image: null,
+    },
+  },
 };

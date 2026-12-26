@@ -13,6 +13,7 @@ import {
   NordicInvoiceSheet,
   BurgundyInvoiceSheet,
 } from './ThemedInvoiceSheets';
+import { SignatureBlock } from './SignatureBlock';
 
 interface InvoicePreviewProps {
   data: InvoiceData;
@@ -357,6 +358,14 @@ const ModernInvoiceSheet: React.FC<{
               </div>
             </div>
           </div>
+
+          <SignatureBlock
+            data={data}
+            lineColorClass="border-slate-400"
+            labelColorClass="text-slate-600"
+            nameColorClass="text-[#0f172a]"
+            mutedColorClass="text-slate-500"
+          />
         </div>
       </div>
 
@@ -665,6 +674,14 @@ const MinimalistInvoiceSheet: React.FC<{
             )}
           </div>
         </div>
+
+        <SignatureBlock
+          data={data}
+          lineColorClass="border-slate-400"
+          labelColorClass="text-slate-500"
+          nameColorClass="text-[#0f172a]"
+          mutedColorClass="text-slate-400"
+        />
       </div>
 
       {/* Footer */}
@@ -1014,6 +1031,14 @@ const CorporateInvoiceSheet: React.FC<{
               </div>
             </div>
           </div>
+
+          <SignatureBlock
+            data={data}
+            lineColorClass="border-[#0f172a]/50"
+            labelColorClass="text-slate-700"
+            nameColorClass="text-[#0f172a]"
+            mutedColorClass="text-slate-500"
+          />
         </div>
       </div>
 

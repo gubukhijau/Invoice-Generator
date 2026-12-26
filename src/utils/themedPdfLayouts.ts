@@ -7,6 +7,10 @@ import {
   formatDateID,
   sanitizeFilename,
 } from './formatters';
+import {
+  drawPdfSignatureBlock,
+  PdfSignatureImages,
+} from './pdfSignature';
 
 type RGB = [number, number, number];
 
@@ -179,7 +183,8 @@ export function generateThemedInvoicePDF(
   data: InvoiceData,
   totals: InvoiceTotals,
   template: Exclude<TemplateId, 'modern' | 'minimalist' | 'corporate'>,
-  logoDims: { width: number; height: number } | null
+  logoDims: { width: number; height: number } | null,
+  sigImages: PdfSignatureImages
 ): string {
   const spec = THEME_SPECS[template];
   const doc = new jsPDF({
@@ -1028,6 +1033,7 @@ export function generateThemedInvoicePDF(
     doc.setTextColor(...spec.muted);
     const lines = doc.splitTextToSize(notes.terms, leftW);
     doc.text(lines, mL, leftY + 7.5);
+    leftY += 7.5 + lines.length * 3.6;
   }
 
   // Right Totals
@@ -1125,7 +1131,21 @@ export function generateThemedInvoicePDF(
     doc.text(formatCurrency(totals.balanceDue, currency), rightX + rightW - 1, rY + 6.2, {
       align: 'right',
     });
+    rY += 11;
   }
+
+  // Signature block (Recipient & Issuer)
+  drawPdfSignatureBlock(doc, data, sigImages, {
+    startY: Math.max(leftY, rY),
+    pageWidth,
+    pageHeight,
+    marginLeft: mL,
+    marginRight: mR,
+    textColor: spec.primaryDark,
+    mutedColor: spec.muted,
+    lineColor: spec.primary,
+    onNewPage: paintPageFrame,
+  });
 
   // Footer across pages
   const totalPages = doc.getNumberOfPages();

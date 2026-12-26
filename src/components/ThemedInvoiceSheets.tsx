@@ -5,6 +5,7 @@ import {
   formatCurrency,
   formatDateID,
 } from '../utils/formatters';
+import { SignatureBlock } from './SignatureBlock';
 
 export const A4_WIDTH_PX = 794;
 export const A4_HEIGHT_PX = 1123;
@@ -317,6 +318,14 @@ export const BotanicalInvoiceSheet: React.FC<SheetProps> = ({ data, totals }) =>
               )}
             </div>
           </div>
+
+          <SignatureBlock
+            data={data}
+            lineColorClass="border-[#059669]/60"
+            labelColorClass="text-[#065f46]"
+            nameColorClass="text-[#064e3b]"
+            mutedColorClass="text-slate-500"
+          />
         </div>
       </div>
 
@@ -604,6 +613,14 @@ export const EditorialInvoiceSheet: React.FC<SheetProps> = ({ data, totals }) =>
             )}
           </div>
         </div>
+
+        <SignatureBlock
+          data={data}
+          lineColorClass="border-[#b45309]/50"
+          labelColorClass="text-[#57534e]"
+          nameColorClass="text-[#1c1917]"
+          mutedColorClass="text-[#78716c]"
+        />
       </div>
 
       {/* Centered Footer */}
@@ -902,6 +919,14 @@ export const OceanicInvoiceSheet: React.FC<SheetProps> = ({ data, totals }) => {
               )}
             </div>
           </div>
+
+          <SignatureBlock
+            data={data}
+            lineColorClass="border-[#0f4c5c]/50"
+            labelColorClass="text-slate-600"
+            nameColorClass="text-[#0f4c5c]"
+            mutedColorClass="text-slate-500"
+          />
         </div>
 
         <div className="pt-6 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
@@ -1179,6 +1204,14 @@ export const TerracottaInvoiceSheet: React.FC<SheetProps> = ({ data, totals }) =
             )}
           </div>
         </div>
+
+        <SignatureBlock
+          data={data}
+          lineColorClass="border-[#9a3412]/50"
+          labelColorClass="text-[#57534e]"
+          nameColorClass="text-[#9a3412]"
+          mutedColorClass="text-[#78716c]"
+        />
       </div>
 
       <div className="pt-6 border-t border-[#fed7aa] flex items-center justify-between text-[11px] text-[#78716c]">
@@ -1453,6 +1486,14 @@ export const NordicInvoiceSheet: React.FC<SheetProps> = ({ data, totals }) => {
             )}
           </div>
         </div>
+
+        <SignatureBlock
+          data={data}
+          lineColorClass="border-[#334155]/60"
+          labelColorClass="text-slate-600"
+          nameColorClass="text-[#0f172a]"
+          mutedColorClass="text-slate-500"
+        />
       </div>
 
       <div className="pt-5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
@@ -1739,6 +1780,14 @@ export const BurgundyInvoiceSheet: React.FC<SheetProps> = ({ data, totals }) => 
               )}
             </div>
           </div>
+
+          <SignatureBlock
+            data={data}
+            lineColorClass="border-[#7f1d1d]/50"
+            labelColorClass="text-slate-600"
+            nameColorClass="text-[#7f1d1d]"
+            mutedColorClass="text-slate-500"
+          />
         </div>
       </div>
 

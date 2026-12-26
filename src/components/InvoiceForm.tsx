@@ -11,6 +11,7 @@ import { InvoiceDetails } from './InvoiceDetails';
 import { InvoiceItems } from './InvoiceItems';
 import { InvoiceSummary } from './InvoiceSummary';
 import { PaymentInformation } from './PaymentInformation';
+import { SignatureInformation } from './SignatureInformation';
 
 interface InvoiceFormProps {
   data: InvoiceData;
@@ -27,7 +28,8 @@ type SectionKey =
   | 'details'
   | 'items'
   | 'summary'
-  | 'payment';
+  | 'payment'
+  | 'signatures';
 
 export const InvoiceForm: React.FC<InvoiceFormProps> = ({
   data,
@@ -44,6 +46,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
     items: true,
     summary: true,
     payment: true,
+    signatures: true,
   });
 
   const toggleSection = (key: SectionKey) => {
@@ -57,6 +60,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
     items: Boolean(errors.items),
     summary: false,
     payment: false,
+    signatures: false,
   };
 
   const sections: {
@@ -146,6 +150,22 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
         <PaymentInformation
           value={data.payment}
           onChange={(payment) => onChange({ ...data, payment })}
+        />
+      ),
+    },
+    {
+      key: 'signatures',
+      index: '07',
+      title: 'Tanda Tangan',
+      subtitle: 'Kolom tanda tangan penerima dan pembuat invoice',
+      content: (
+        <SignatureInformation
+          value={data.signatures}
+          defaultRecipientName={data.customer.name}
+          defaultRecipientRole={data.customer.company}
+          defaultIssuerName={data.sender.name}
+          onChange={(signatures) => onChange({ ...data, signatures })}
+          onNotify={onNotify}
         />
       ),
     },
